@@ -17,6 +17,12 @@ export default function ProfessionalsPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [speciality, setSpeciality] = useState("");
+
+  // allow links such as /professionals?speciality=anxiety
+  useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get("speciality");
+    if (s) setSpeciality(s);
+  }, []);
   const [language, setLanguage] = useState("");
 
   useEffect(() => {

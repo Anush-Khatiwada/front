@@ -84,13 +84,13 @@ export function Navbar() {
 
         <div className="ml-auto flex items-center gap-2">
           {mode === "demo" && (
-            <Badge tone="violet" className="hidden md:inline-flex">
-              Demo mode
-            </Badge>
+            <span className="hidden whitespace-nowrap lg:block">
+              <Badge tone="violet">Demo mode</Badge>
+            </span>
           )}
           <button
             onClick={() => setLang(lang === "en" ? "ne" : "en")}
-            className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-600 transition hover:border-teal-500 hover:text-teal-700"
+            className="whitespace-nowrap rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-600 transition hover:border-teal-500 hover:text-teal-700"
             aria-label="Toggle language"
           >
             {lang === "en" ? "EN | ने" : "ने | EN"}
@@ -98,10 +98,10 @@ export function Navbar() {
 
           <Link
             href="/crisis"
-            className="hidden items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 sm:inline-flex"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
           >
             <LifeBuoy className="h-4 w-4" />
-            Crisis help
+            <span>Crisis<span className="hidden sm:inline"> help</span></span>
           </Link>
 
           {user ? (

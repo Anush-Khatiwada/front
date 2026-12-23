@@ -1,16 +1,40 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Noto Sans Devanagari", sans-serif;
-  --font-display: "Fraunces", "Georgia", ui-serif, Georgia, serif;
-  --color-paper: #faf9f7;
-  --color-ink: #1c1917;
+  --font-sans: "Mukta", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Tiro Devanagari Hindi", Georgia, serif;
+  --color-paper: #f7f8fa;
+  --color-ink: #1e2a4a;
+
+  /* pine replaces teal, indigo-tinted greys replace stone, app-wide */
+  --color-teal-50: #edf6f4;
+  --color-teal-100: #d5eae6;
+  --color-teal-200: #add5ce;
+  --color-teal-300: #7ab9af;
+  --color-teal-400: #479a8f;
+  --color-teal-500: #2a7f74;
+  --color-teal-600: #1f6e65;
+  --color-teal-700: #19635b;
+  --color-teal-800: #14605a;
+  --color-teal-900: #0f433f;
+  --color-teal-950: #082a28;
+  --color-stone-50: #f7f8fa;
+  --color-stone-100: #eef0f4;
+  --color-stone-200: #dfe3ea;
+  --color-stone-300: #c8ced9;
+  --color-stone-400: #8b93a5;
+  --color-stone-500: #636b7f;
+  --color-stone-600: #4a5268;
+  --color-stone-700: #353e57;
+  --color-stone-800: #27314d;
+  --color-stone-900: #1e2a4a;
+  --color-stone-950: #131b33;
+  --color-marigold: #e8a317;
 }
 
 :root {
-  --ink: #1c1917;
-  --cream: #faf9f7;
+  --ink: #1e2a4a;
+  --cream: #f7f8fa;
 }
 
 html {
@@ -36,8 +60,7 @@ body {
   h1,
   h2 {
     font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    font-weight: 400;
   }
   h3 {
     letter-spacing: -0.01em;
@@ -48,47 +71,34 @@ body {
   background: rgba(13, 148, 136, 0.16);
 }
 
-/* soft radial wash for hero / feature bands */
+/* hero / page band */
 .bg-wash {
-  background:
-    radial-gradient(55rem 28rem at 88% -8%, rgba(13, 148, 136, 0.09), transparent 60%),
-    radial-gradient(45rem 26rem at -8% 12%, rgba(167, 139, 250, 0.07), transparent 55%);
+  background: #ffffff;
+  border-bottom: 1px solid var(--color-stone-200);
 }
 
 /* refined card surface */
 .card {
   background: #ffffff;
-  border: 1px solid rgba(231, 229, 228, 0.8);
-  border-radius: 1rem;
-  box-shadow:
-    0 1px 2px rgba(28, 25, 23, 0.04),
-    0 8px 24px -16px rgba(28, 25, 23, 0.1);
+  border: 1px solid var(--color-stone-200);
+  border-radius: 0.625rem;
 }
 
 .card-hover {
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+  transition: border-color 0.15s ease;
 }
 .card-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(13, 148, 136, 0.35);
-  box-shadow:
-    0 2px 4px rgba(28, 25, 23, 0.05),
-    0 16px 32px -16px rgba(28, 25, 23, 0.16);
+  border-color: var(--color-teal-600);
 }
 
-/* small uppercase label used above titles */
+/* label above page titles */
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #0f766e;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-teal-700);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -113,22 +123,8 @@ body {
   animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes floaty {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-.floaty {
-  animation: floaty 5s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .fade-up,
-  .floaty {
+  .fade-up {
     animation: none;
   }
   html {

@@ -3,6 +3,11 @@ import type { Metadata, Viewport } from "next";
 import { Footer, Navbar } from "@/components/Navbar";
 import { AuthProvider } from "@/lib/auth";
 
+import "@fontsource/mukta/400.css";
+import "@fontsource/mukta/500.css";
+import "@fontsource/mukta/600.css";
+import "@fontsource/mukta/700.css";
+import "@fontsource/tiro-devanagari-hindi/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,20 +21,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f766e",
+  themeColor: "#14605a",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
       <body className="min-h-screen">
         <AuthProvider>
           <div className="flex min-h-screen flex-col">
