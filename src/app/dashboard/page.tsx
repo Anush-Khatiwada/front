@@ -27,10 +27,24 @@ function Dashboard() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    const nextEnd = bookings
+      .filter((b) => ["confirmed", "in_progress"].includes(b.status))
+      .map((b) => new Date(b.end).getTime())
+      .filter((end) => end > Date.now())
+      .sort((a, b) => a - b)[0];
+    if (nextEnd === undefined) return;
+
+    const timer = window.setTimeout(() => {
+      myBookings().then(setBookings).catch(() => {});
+    }, nextEnd - Date.now() + 250);
+    return () => window.clearTimeout(timer);
+  }, [bookings]);
+
   if (loading) return <Spinner label="Loading your dashboard…" />;
 
   const upcoming = bookings
-    .filter((b) => isFuture(b.start) && ["confirmed", "pending_payment", "in_progress"].includes(b.status))
+    .filter((b) => isFuture(b.end) && ["confirmed", "pending_payment", "in_progress"].includes(b.status))
     .sort((a, b) => a.start.localeCompare(b.start));
   const next = upcoming[0];
   const moodMap = new Map(MOODS.map((m) => [m.value, m]));

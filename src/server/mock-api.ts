@@ -36,6 +36,18 @@ export interface MockResponse {
 const ok = (json: unknown = {}): MockResponse => ({ status: 200, json });
 const err = (status: number, detail: unknown): MockResponse => ({ status, json: { detail } });
 
+function completeExpiredBookings(bookings: Booking[]) {
+  const now = Date.now();
+  for (const booking of bookings) {
+    if (
+      ["confirmed", "in_progress"].includes(booking.status) &&
+      new Date(booking.end).getTime() <= now
+    ) {
+      booking.status = "completed";
+    }
+  }
+}
+
 // ---------- fake JWT ----------
 
 function b64url(input: string): string {
@@ -230,17 +242,27 @@ export function handleMock(req: MockRequest): MockResponse {
     if (!date) return err(400, "Use ?date=YYYY-MM-DD");
     return ok({ date, slots: slotsForProfessional(p.profile, date) });
   }
+  if (path === "/professionals/apply/" && method === "GET") {
+    if (!me) return err(401, "Authentication credentials were not provided.");
+    return ok({
+      verification_status: me.professionalApplication?.verification_status ?? null,
+    });
+  }
   if (path === "/professionals/apply/" && method === "POST") {
     if (!me) return err(401, "Authentication credentials were not provided.");
+    if (me.professionalApplication) {
+      return err(400, "You already have a professional application.");
+    }
     const display = String(body?.display_name ?? "").trim();
     if (!display) return err(400, { display_name: ["This field is required."] });
-    me.user.role = "professional";
+    me.professionalApplication = { verification_status: "pending" };
     return ok({ id: 999, display_name: display, verification_status: "pending" });
   }
 
   // ----- bookings -----
   if (path === "/bookings/" && method === "GET") {
     if (!me) return err(401, "Authentication credentials were not provided.");
+    completeExpiredBookings(me.bookings);
     return ok(me.bookings);
   }
   if (path === "/bookings/create/" && method === "POST") {
@@ -280,8 +302,12 @@ export function handleMock(req: MockRequest): MockResponse {
   }
   if (seg[0] === "counselling" && seg[1] && method === "GET") {
     if (!me) return err(401, "Authentication credentials were not provided.");
+    completeExpiredBookings(me.bookings);
     const b = me.bookings.find((x) => x.id === seg[1]);
     if (!b) return err(404, "Not found.");
+    if (!["confirmed", "in_progress"].includes(b.status)) {
+      return err(409, "Booking is not confirmed.");
+    }
     return ok({ booking: b.id, meeting_url: `https://meet.jit.si/sahara-${b.id.slice(0, 8)}`, started_at: null, ended_at: null });
   }
 

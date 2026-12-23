@@ -227,6 +227,12 @@ export function applyProfessional(body: Record<string, unknown>) {
   return api<Record<string, unknown>>("/professionals/apply/", { method: "POST", body });
 }
 
+export function getProfessionalApplication() {
+  return api<{ verification_status: "pending" | "verified" | "rejected" | null }>(
+    "/professionals/apply/",
+  );
+}
+
 // ---------- bookings ----------
 
 export function myBookings() {

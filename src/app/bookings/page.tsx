@@ -40,12 +40,24 @@ function Bookings() {
   useEffect(load, [load]);
 
   const upcoming = bookings
-    .filter((b) => isFuture(b.start) && !["cancelled", "completed", "no_show"].includes(b.status))
+    .filter((b) => isFuture(b.end) && !["cancelled", "completed", "no_show"].includes(b.status))
     .sort((a, b) => a.start.localeCompare(b.start));
   const history = bookings
-    .filter((b) => !isFuture(b.start) || ["cancelled", "completed", "no_show"].includes(b.status))
+    .filter((b) => !isFuture(b.end) || ["cancelled", "completed", "no_show"].includes(b.status))
     .sort((a, b) => b.start.localeCompare(a.start));
   const shown = tab === "upcoming" ? upcoming : history;
+
+  useEffect(() => {
+    const nextEnd = bookings
+      .filter((b) => ["confirmed", "in_progress"].includes(b.status))
+      .map((b) => new Date(b.end).getTime())
+      .filter((end) => end > Date.now())
+      .sort((a, b) => a - b)[0];
+    if (nextEnd === undefined) return;
+
+    const timer = window.setTimeout(load, nextEnd - Date.now() + 250);
+    return () => window.clearTimeout(timer);
+  }, [bookings, load]);
 
   async function join(b: Booking) {
     setSessionLoading(true);
@@ -114,8 +126,8 @@ function Bookings() {
       ) : (
         <div className="mt-6 space-y-4">
           {shown.map((b) => {
-            const canJoin = b.status === "confirmed" || b.status === "in_progress";
-            const canCancel = isFuture(b.start) && !["cancelled", "completed", "no_show"].includes(b.status);
+            const canJoin = isFuture(b.end) && ["confirmed", "in_progress"].includes(b.status);
+            const canCancel = isFuture(b.start) && ["pending_payment", "confirmed"].includes(b.status);
             return (
               <Card key={b.id} className={`p-5 ${["cancelled", "completed", "no_show"].includes(b.status) ? "opacity-75" : ""}`}>
                 <div className="flex flex-wrap items-start justify-between gap-4">
@@ -140,7 +152,7 @@ function Bookings() {
                         <Video className="h-4 w-4" /> Join session <ExternalLink className="h-3 w-3 opacity-70" />
                       </Button>
                     )}
-                    {b.status === "pending_payment" && (
+                    {b.status === "pending_payment" && isFuture(b.end) && (
                       <Button variant="secondary" onClick={() => join(b)}>
                         Open room after payment
                       </Button>

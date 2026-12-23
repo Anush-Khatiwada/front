@@ -5,17 +5,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Badge, Button, Card, ErrorText, Field, Input, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
-import { applyProfessional, listProfessionals } from "@/lib/api";
+import { applyProfessional, getProfessionalApplication, listProfessionals } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { loc } from "@/lib/format";
 import { SESSION_TYPE_LABELS, type Lang, type Speciality } from "@/lib/types";
 
 function Apply() {
-  const { user, refreshUser } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
   const [specialities, setSpecialities] = useState<Speciality[]>([]);
   const [loading, setLoading] = useState(true);
+  const [applicationLoading, setApplicationLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [applicationStatus, setApplicationStatus] = useState<
+    "pending" | "verified" | "rejected" | null
+  >(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     display_name: "",
@@ -42,6 +45,36 @@ function Apply() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setApplicationStatus(null);
+      return;
+    }
+
+    let active = true;
+    setApplicationLoading(true);
+    getProfessionalApplication()
+      .then(({ verification_status }) => {
+        if (active) {
+          setApplicationStatus(verification_status);
+          if (verification_status === "verified") void refreshUser();
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Could not check application status");
+        }
+      })
+      .finally(() => {
+        if (active) setApplicationLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user?.id, refreshUser]);
+
   function toggle(list: string[], value: string): string[] {
     return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
   }
@@ -66,8 +99,7 @@ function Apply() {
         session_types: form.session_types,
         offers_free_intro: form.offers_free_intro,
       });
-      await refreshUser();
-      setSubmitted(true);
+      setApplicationStatus("pending");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not submit the application");
     } finally {
@@ -75,21 +107,44 @@ function Apply() {
     }
   }
 
-  if (loading) return <Spinner label="Loading…" />;
+  if (loading || authLoading || applicationLoading) return <Spinner label="Loading…" />;
 
-  if (submitted) {
+  if (applicationStatus === "pending") {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center sm:px-6">
         <Card className="p-8">
-          <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
-          <h1 className="mt-4 text-2xl font-extrabold text-stone-800">Application received</h1>
+          <CheckCircle2 className="mx-auto h-14 w-14 text-amber-600" />
+          <h1 className="mt-4 text-2xl font-extrabold text-stone-800">Application under review</h1>
           <p className="mt-2 text-stone-500">
-            Our team reviews every licence manually — usually within a few days. Once verified, your profile
-            appears in the directory with the availability you set.
+            Our team reviews every licence manually. Your account will become a professional only after
+            your application is approved.
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Link href="/dashboard"><Button>Go to dashboard</Button></Link>
           </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (applicationStatus === "verified" || user?.role === "professional") {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16 text-center sm:px-6">
+        <Card className="p-8">
+          <BadgeCheck className="mx-auto h-14 w-14 text-emerald-600" />
+          <h1 className="mt-4 text-2xl font-extrabold text-stone-800">Application approved</h1>
+          <p className="mt-2 text-stone-500">Your professional profile is verified and active.</p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (applicationStatus === "rejected") {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16 text-center sm:px-6">
+        <Card className="p-8">
+          <h1 className="text-2xl font-extrabold text-stone-800">Application not approved</h1>
+          <p className="mt-2 text-stone-500">Please contact support if you have questions about the review.</p>
         </Card>
       </div>
     );
@@ -103,12 +158,6 @@ function Apply() {
           title="Join Sahara"
           description="Offer video, audio or chat sessions at rates you choose. We verify every licence before your profile goes live."
         />
-
-        {user?.role === "professional" && (
-          <p className="mt-4 inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2.5 text-sm font-semibold text-violet-700">
-            <BadgeCheck className="h-4 w-4" /> You already have a professional role on this account.
-          </p>
-        )}
 
         <Card className="mt-6 p-6 sm:p-7">
           <form onSubmit={submit} className="space-y-4">

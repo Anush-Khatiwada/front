@@ -581,6 +581,7 @@ export const RECOMMENDATIONS: Record<string, string[]> = {
 export interface DemoUser {
   user: User;
   password: string;
+  professionalApplication: { verification_status: "pending" | "verified" | "rejected" } | null;
   onboarding: OnboardingResponse | null;
   journal: JournalEntry[];
   bookings: Booking[];
@@ -620,6 +621,7 @@ const bid = () => crypto.randomUUID();
 const demoUser: DemoUser = {
   user: makeUser("aasha@example.com", "user", true),
   password: "Sahara@123",
+  professionalApplication: null,
   onboarding: {
     primary_need: "stress",
     relationship_status: "in_relationship",
@@ -719,6 +721,7 @@ export function createDemoUser(
   const u: DemoUser = {
     user: makeUser(email, "user", false),
     password,
+    professionalApplication: null,
     onboarding: null,
     journal: [],
     bookings: [],
