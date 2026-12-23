@@ -1,40 +1,77 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Mukta", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Tiro Devanagari Hindi", Georgia, serif;
-  --color-paper: #f7f8fa;
-  --color-ink: #1e2a4a;
+  --font-sans: "Host Grotesk", "Tiro Devanagari Hindi", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Funnel Display", "Tiro Devanagari Hindi", Georgia, serif;
+  --color-olive-leaf: #606c38;
+  --color-black-forest: #283618;
+  --color-cornsilk: #fefae0;
+  --color-light-caramel: #dda15e;
+  --color-copper: #bc6c25;
+  --color-paper: var(--color-cornsilk);
+  --color-ink: var(--color-black-forest);
 
-  /* pine replaces teal, indigo-tinted greys replace stone, app-wide */
-  --color-teal-50: #edf6f4;
-  --color-teal-100: #d5eae6;
-  --color-teal-200: #add5ce;
-  --color-teal-300: #7ab9af;
-  --color-teal-400: #479a8f;
-  --color-teal-500: #2a7f74;
-  --color-teal-600: #1f6e65;
-  --color-teal-700: #19635b;
-  --color-teal-800: #14605a;
-  --color-teal-900: #0f433f;
-  --color-teal-950: #082a28;
-  --color-stone-50: #f7f8fa;
-  --color-stone-100: #eef0f4;
-  --color-stone-200: #dfe3ea;
-  --color-stone-300: #c8ced9;
-  --color-stone-400: #8b93a5;
-  --color-stone-500: #636b7f;
-  --color-stone-600: #4a5268;
-  --color-stone-700: #353e57;
-  --color-stone-800: #27314d;
-  --color-stone-900: #1e2a4a;
-  --color-stone-950: #131b33;
-  --color-marigold: #e8a317;
+  --color-teal-50: #f8f7ed;
+  --color-teal-100: #efefd9;
+  --color-teal-200: #dfe2bd;
+  --color-teal-300: #c3cc96;
+  --color-teal-400: #9eae6b;
+  --color-teal-500: #7f914d;
+  --color-teal-600: #606c38;
+  --color-teal-700: #4c592f;
+  --color-teal-800: #394627;
+  --color-teal-900: #283618;
+  --color-teal-950: #1b2510;
+  --color-emerald-50: #f8f7ed;
+  --color-emerald-100: #efefd9;
+  --color-emerald-200: #dfe2bd;
+  --color-emerald-300: #c3cc96;
+  --color-emerald-400: #9eae6b;
+  --color-emerald-500: #7f914d;
+  --color-emerald-600: #606c38;
+  --color-emerald-700: #4c592f;
+  --color-emerald-800: #394627;
+  --color-emerald-900: #283618;
+  --color-emerald-950: #1b2510;
+  --color-stone-50: #fefae0;
+  --color-stone-100: #f8f3d9;
+  --color-stone-200: #e9e3c5;
+  --color-stone-300: #d1d0aa;
+  --color-stone-400: #9e9b7b;
+  --color-stone-500: #77775b;
+  --color-stone-600: #606c38;
+  --color-stone-700: #4c592f;
+  --color-stone-800: #394627;
+  --color-stone-900: #283618;
+  --color-stone-950: #1b2510;
+  --color-amber-50: #fefae0;
+  --color-amber-100: #f8edcc;
+  --color-amber-200: #efdaa9;
+  --color-amber-300: #e8bd7e;
+  --color-amber-400: #dda15e;
+  --color-amber-500: #dda15e;
+  --color-amber-600: #bc6c25;
+  --color-amber-700: #99531f;
+  --color-amber-800: #714016;
+  --color-amber-900: #4d3017;
+  --color-amber-950: #283618;
+  --color-orange-50: #fefae0;
+  --color-orange-100: #f8edcc;
+  --color-orange-200: #efdaa9;
+  --color-orange-300: #e8bd7e;
+  --color-orange-400: #dda15e;
+  --color-orange-500: #dda15e;
+  --color-orange-600: #bc6c25;
+  --color-orange-700: #99531f;
+  --color-orange-800: #714016;
+  --color-orange-900: #4d3017;
+  --color-orange-950: #283618;
+  --color-marigold: var(--color-light-caramel);
 }
 
 :root {
-  --ink: #1e2a4a;
-  --cream: #f7f8fa;
+  --ink: var(--color-black-forest);
+  --cream: var(--color-cornsilk);
 }
 
 html {
@@ -55,7 +92,6 @@ body {
   font-feature-settings: "cv11";
 }
 
-/* Editorial serif for page & section headings across the whole app */
 @layer base {
   h1,
   h2 {
@@ -68,16 +104,14 @@ body {
 }
 
 ::selection {
-  background: rgba(13, 148, 136, 0.16);
+  background: rgb(96 108 56 / 20%);
 }
 
-/* hero / page band */
 .bg-wash {
-  background: #ffffff;
+  background: var(--color-paper);
   border-bottom: 1px solid var(--color-stone-200);
 }
 
-/* refined card surface */
 .card {
   background: #ffffff;
   border: 1px solid var(--color-stone-200);
@@ -91,7 +125,6 @@ body {
   border-color: var(--color-teal-600);
 }
 
-/* label above page titles */
 .eyebrow {
   display: inline-flex;
   align-items: center;

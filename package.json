@@ -9,7 +9,8 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@fontsource/mukta": "^5.3.1",
+    "@fontsource/funnel-display": "^5.3.1",
+    "@fontsource/host-grotesk": "^5.3.1",
     "@fontsource/tiro-devanagari-hindi": "^5.3.1",
     "lucide-react": "^0.548.0",
     "next": "^16.0.0",
