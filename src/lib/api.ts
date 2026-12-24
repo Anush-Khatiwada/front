@@ -23,6 +23,8 @@ import type {
 export const API_BASE = "/api/django";
 const ACCESS_KEY = "sahara.access";
 const REFRESH_KEY = "sahara.refresh";
+const SESSION_KEY = "sahara.session";
+let refreshInFlight: Promise<boolean> | null = null;
 
 export class ApiError extends Error {
   status: number;
@@ -34,22 +36,17 @@ export class ApiError extends Error {
   }
 }
 
-export function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(ACCESS_KEY);
-}
-
-export function getRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(REFRESH_KEY);
-}
-
-export function setTokens(access: string, refresh: string) {
-  localStorage.setItem(ACCESS_KEY, access);
-  localStorage.setItem(REFRESH_KEY, refresh);
+export function hasSession(): boolean {
+  return typeof window !== "undefined" && localStorage.getItem(SESSION_KEY) === "true";
 }
 
 export function clearTokens() {
+  localStorage.removeItem(ACCESS_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+  localStorage.removeItem(SESSION_KEY);
+}
+
+export function removeLegacyTokens() {
   localStorage.removeItem(ACCESS_KEY);
   localStorage.removeItem(REFRESH_KEY);
 }
@@ -73,14 +70,14 @@ function buildUrl(path: string, params?: FetchOpts["params"]) {
   return url.toString();
 }
 
-async function rawFetch(path: string, opts: FetchOpts = {}, accessToken?: string | null) {
+async function rawFetch(path: string, opts: FetchOpts = {}) {
   const headers: Record<string, string> = {};
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
-  if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
   const res = await fetch(buildUrl(path, opts.params), {
     method: opts.method ?? "GET",
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    credentials: "same-origin",
   });
   const text = await res.text();
   let data: unknown = null;
@@ -108,15 +105,15 @@ function extractError(data: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Core request: attaches token, retries once after refreshing on 401. */
+/** Requests use the same-origin HttpOnly-cookie proxy and retry once after refresh. */
 export async function api<T = unknown>(path: string, opts: FetchOpts = {}): Promise<T> {
-  const useAuth = opts.auth !== false && getAccessToken() !== null;
-  const { res, data } = await rawFetch(path, opts, useAuth ? getAccessToken() : null);
+  const useAuth = opts.auth !== false && hasSession();
+  const { res, data } = await rawFetch(path, opts);
 
   if (res.status === 401 && useAuth && !opts.skipRefresh) {
     const refreshed = await tryRefresh();
     if (refreshed) {
-      const retry = await rawFetch(path, opts, getAccessToken());
+      const retry = await rawFetch(path, opts);
       if (retry.res.ok) return retry.data as T;
       throw new ApiError(retry.res.status, extractError(retry.data, "Request failed"), retry.data);
     }
@@ -129,22 +126,20 @@ export async function api<T = unknown>(path: string, opts: FetchOpts = {}): Prom
   return data as T;
 }
 
-async function tryRefresh(): Promise<boolean> {
-  const refresh = getRefreshToken();
-  if (!refresh) return false;
-  const { res, data } = await rawFetch("/auth/token/refresh/", {
-    method: "POST",
-    body: { refresh },
-    auth: false,
-    skipRefresh: true,
-  });
-  if (!res.ok) return false;
-  const d = data as { access?: string };
-  if (d.access) {
-    localStorage.setItem(ACCESS_KEY, d.access);
-    return true;
+function tryRefresh(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = rawFetch("/auth/token/refresh/", {
+      method: "POST",
+      body: {},
+      auth: false,
+      skipRefresh: true,
+    })
+      .then(({ res }) => res.ok)
+      .finally(() => {
+        refreshInFlight = null;
+      });
   }
-  return false;
+  return refreshInFlight;
 }
 
 // ---------- helpers to unwrap DRF list shapes (array or {results}) ----------
@@ -160,14 +155,18 @@ function asList<T>(data: unknown): T[] {
 // ---------- auth ----------
 
 export async function login(email: string, password: string) {
-  const data = await api<{ access: string; refresh: string; user?: User }>("/auth/token/", {
+  await api("/auth/token/", {
     method: "POST",
     body: { email, password },
     auth: false,
   });
-  setTokens(data.access, data.refresh);
-  const me = await api<User>("/auth/me/");
-  return me;
+  localStorage.setItem(SESSION_KEY, "true");
+  try {
+    return await api<User>("/auth/me/");
+  } catch (error) {
+    await logout();
+    throw error;
+  }
 }
 
 export async function register(input: {
@@ -187,8 +186,19 @@ export async function updateMe(patch: Partial<Pick<User, "phone" | "preferred_la
   return api<User>("/auth/me/", { method: "PATCH", body: patch });
 }
 
-export function logout() {
-  clearTokens();
+export async function logout() {
+  try {
+    const { res, data } = await rawFetch("/auth/logout/", {
+      method: "POST",
+      body: {},
+      auth: false,
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, extractError(data, "Logout failed"), data);
+    }
+  } finally {
+    clearTokens();
+  }
 }
 
 // ---------- onboarding ----------
@@ -211,12 +221,13 @@ export function listProfessionals(params?: {
   speciality?: string;
   language?: string;
   search?: string;
+  lang?: Lang;
 }) {
   return api<unknown>("/professionals/", { params }).then((d) => asList<Professional>(d));
 }
 
-export function getProfessional(id: string | number) {
-  return api<ProfessionalDetail>(`/professionals/${id}/`, { auth: false });
+export function getProfessional(id: string | number, lang?: Lang) {
+  return api<ProfessionalDetail>(`/professionals/${id}/`, { params: { lang }, auth: false });
 }
 
 export function getSlots(id: string | number, date: string) {
@@ -253,7 +264,7 @@ export function cancelBooking(id: string) {
 }
 
 export function getCounsellingSession(bookingId: string) {
-  return api<CounsellingSession>(`/counselling/${bookingId}/`);
+  return api<CounsellingSession>(`/video/rooms/${bookingId}/`);
 }
 
 // ---------- payments ----------
@@ -289,18 +300,18 @@ export function deleteJournal(id: string) {
 
 // ---------- crisis ----------
 
-export function crisisResources() {
-  return api<unknown>("/crisis/resources/", { auth: false }).then((d) => asList<CrisisResource>(d));
+export function crisisResources(lang?: Lang) {
+  return api<unknown>("/crisis/resources/", { params: { lang }, auth: false }).then((d) => asList<CrisisResource>(d));
 }
 
 // ---------- content ----------
 
-export function listSupportTopics() {
-  return api<unknown>("/support-topics/", { auth: false }).then((d) => asList<SupportTopic>(d));
+export function listSupportTopics(lang?: Lang) {
+  return api<unknown>("/support-topics/", { params: { lang }, auth: false }).then((d) => asList<SupportTopic>(d));
 }
 
-export function listExercises() {
-  return api<unknown>("/exercises/", { auth: false }).then((d) => asList<Exercise>(d));
+export function listExercises(lang?: Lang) {
+  return api<unknown>("/exercises/", { params: { lang }, auth: false }).then((d) => asList<Exercise>(d));
 }
 
 export function listExerciseCompletions() {

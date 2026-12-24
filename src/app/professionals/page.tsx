@@ -7,7 +7,6 @@ import { ProfessionalCard } from "@/components/ProfessionalCard";
 import { Badge, ErrorText, Input, PageHeader, Spinner } from "@/components/ui";
 import { listProfessionals } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { loc } from "@/lib/format";
 import type { Professional } from "@/lib/types";
 
 export default function ProfessionalsPage() {
@@ -28,19 +27,24 @@ export default function ProfessionalsPage() {
   useEffect(() => {
     setLoading(true);
     setError("");
-    listProfessionals({ speciality: speciality || undefined, language: language || undefined, search: search || undefined })
+    listProfessionals({
+      speciality: speciality || undefined,
+      language: language || undefined,
+      search: search || undefined,
+      lang,
+    })
       .then(setPros)
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the directory"))
       .finally(() => setLoading(false));
-  }, [speciality, language, search]);
+  }, [speciality, language, search, lang]);
 
   const specialities = useMemo(() => {
     const slugs = new Map<string, string>();
     for (const p of pros) {
-      for (const s of p.specialities) slugs.set(s.slug, loc(s.name, lang));
+      for (const s of p.specialities) slugs.set(s.slug, s.name);
     }
     return [...slugs.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [pros, lang]);
+  }, [pros]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">

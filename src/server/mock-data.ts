@@ -3,6 +3,7 @@
 
 import type {
   Availability,
+  BilingualText,
   Booking,
   CrisisResource,
   Exercise,
@@ -18,9 +19,33 @@ import type {
   User,
 } from "@/lib/types";
 
+export type LocalizedFixture<T = string> = { en: T; ne?: T };
+
+type DemoSpeciality = Omit<Speciality, "name"> & { name: BilingualText };
+type DemoProfessionalDetail = Omit<
+  ProfessionalDetail,
+  "headline" | "bio" | "specialities"
+> & {
+  headline: BilingualText;
+  bio: BilingualText;
+  specialities: DemoSpeciality[];
+};
+type DemoCrisisResource = Omit<CrisisResource, "description"> & {
+  description: BilingualText;
+};
+type DemoSupportTopic = Omit<SupportTopic, "title" | "body"> & {
+  title: BilingualText;
+  body: BilingualText;
+};
+type DemoExercise = Omit<Exercise, "title" | "description" | "steps"> & {
+  title: BilingualText;
+  description: BilingualText;
+  steps: LocalizedFixture<string[]>;
+};
+
 // ---------- specialities ----------
 
-export const specialities: Speciality[] = [
+export const specialities: DemoSpeciality[] = [
   { id: 1, slug: "anxiety", name: { en: "Anxiety & stress", ne: "चिन्ता र तनाव" } },
   { id: 2, slug: "depression", name: { en: "Depression & low mood", ne: "मनस्तनाव" } },
   { id: 3, slug: "relationships", name: { en: "Relationships", ne: "सम्बन्ध" } },
@@ -34,7 +59,7 @@ export const specialities: Speciality[] = [
 // ---------- professionals ----------
 
 interface ProSeed {
-  profile: ProfessionalDetail;
+  profile: DemoProfessionalDetail;
   password?: string;
 }
 
@@ -209,13 +234,13 @@ export function verifiedProfessionals(): ProSeed[] {
   return professionals; // all seeds are verified & accepting clients
 }
 
-export function findProfessional(id: number): ProfessionalDetail | null {
+export function findProfessional(id: number): DemoProfessionalDetail | null {
   return professionals.find((p) => p.profile.id === id)?.profile ?? null;
 }
 
 // ---------- crisis resources (published Nepal helplines; replace via backend in live mode) ----------
 
-export const crisisResources: CrisisResource[] = [
+export const crisisResources: DemoCrisisResource[] = [
   {
     id: 1,
     name: "TUTH Suicide Prevention Hotline",
@@ -272,7 +297,7 @@ export const crisisResources: CrisisResource[] = [
 
 // ---------- support topics ----------
 
-export const supportTopics: SupportTopic[] = [
+export const supportTopics: DemoSupportTopic[] = [
   {
     id: 1,
     section: "relationship",
@@ -357,7 +382,7 @@ export const supportTopics: SupportTopic[] = [
 
 // ---------- exercises ----------
 
-export const exercises: Exercise[] = [
+export const exercises: DemoExercise[] = [
   {
     id: 1,
     category: "communication",

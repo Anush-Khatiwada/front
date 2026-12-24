@@ -13,7 +13,9 @@ export interface User {
   date_joined: string;
 }
 
-export interface Localized {
+export type Localized = string;
+
+export interface BilingualText {
   en: string;
   ne?: string;
 }
@@ -82,10 +84,8 @@ export interface Booking {
 }
 
 export interface CounsellingSession {
-  booking: string;
-  meeting_url: string;
-  started_at: string | null;
-  ended_at: string | null;
+  role: "host" | "participant";
+  url: string;
 }
 
 export type Mood = "great" | "good" | "okay" | "low" | "bad" | "awful";
@@ -132,7 +132,7 @@ export interface Exercise {
   category: ExerciseCategory;
   title: Localized;
   description: Localized;
-  steps: { en: string[]; ne?: string[] };
+  steps: string[];
   duration_minutes: number;
   order?: number;
   completions_count?: number;
@@ -156,8 +156,8 @@ export interface TalkRequest {
 export interface OnboardingQuestion {
   id: string;
   type: "single_choice";
-  question: Localized;
-  options: { value: string; label: Localized }[];
+  question: BilingualText;
+  options: { value: string; label: BilingualText }[];
 }
 
 export interface OnboardingResponse {
@@ -175,6 +175,7 @@ export interface Payment {
   provider: "esewa" | "khalti";
   amount: string;
   status: "initiated" | "completed" | "failed";
+  booking_status?: BookingStatus;
   created_at: string;
 }
 

@@ -9,7 +9,7 @@ import { BookingModal } from "@/components/BookingModal";
 import { Avatar, Badge, Button, Card, ErrorText, Spinner } from "@/components/ui";
 import { getProfessional, getSlots } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { fmtDate, fmtDayLabel, fmtPrice, fmtTime, ktmDate, loc } from "@/lib/format";
+import { fmtDate, fmtDayLabel, fmtPrice, fmtTime, ktmDate } from "@/lib/format";
 import { SESSION_TYPE_LABELS, type ProfessionalDetail } from "@/lib/types";
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -31,11 +31,11 @@ export default function ProfessionalDetailPage() {
 
   useEffect(() => {
     setLoading(true);
-    getProfessional(params.id)
+    getProfessional(params.id, lang)
       .then(setPro)
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load this profile"))
       .finally(() => setLoading(false));
-  }, [params.id]);
+  }, [lang, params.id]);
 
   useEffect(() => {
     if (!pro) return;
@@ -90,7 +90,7 @@ export default function ProfessionalDetailPage() {
                     <Badge tone="teal"><BadgeCheck className="h-3.5 w-3.5" /> Verified</Badge>
                     {pro.offers_free_intro && <Badge tone="green">Free intro session</Badge>}
                   </div>
-                  <p className="mt-2 text-stone-600">{loc(pro.headline, lang)}</p>
+                  <p className="mt-2 text-stone-600">{pro.headline}</p>
                   <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-stone-500">
                     <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" /> {pro.years_experience} years experience</span>
                     <span className="inline-flex items-center gap-1.5">
@@ -102,13 +102,13 @@ export default function ProfessionalDetailPage() {
 
               <div className="mt-5 flex flex-wrap gap-1.5">
                 {pro.specialities.map((s) => (
-                  <Badge key={s.id} tone="teal">{loc(s.name, lang)}</Badge>
+                  <Badge key={s.id} tone="teal">{s.name}</Badge>
                 ))}
               </div>
 
               <div className="mt-6 border-t border-stone-100 pt-5">
                 <h2 className="font-bold text-stone-800">About</h2>
-                <p className="mt-2 leading-relaxed text-stone-600">{loc(pro.bio, lang)}</p>
+                <p className="mt-2 leading-relaxed text-stone-600">{pro.bio}</p>
               </div>
 
               <div className="mt-6 border-t border-stone-100 pt-5">

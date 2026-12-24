@@ -7,25 +7,10 @@ import { useState } from "react";
 import { Badge, Button, ErrorText, Field, Modal, Textarea } from "./ui";
 import { createBooking, initiatePayment } from "@/lib/api";
 import { fmtDateTime, fmtPrice } from "@/lib/format";
-import { SESSION_TYPE_LABELS, type PaymentInitiateResponse, type ProfessionalDetail } from "@/lib/types";
+import { submitPayment } from "@/lib/payment";
+import { SESSION_TYPE_LABELS, type ProfessionalDetail } from "@/lib/types";
 
 type Provider = "esewa" | "khalti";
-
-/** Submits a hidden form to the eSewa gateway (live mode contract). */
-function postToGateway(formUrl: string, fields: Record<string, string>) {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = formUrl;
-  for (const [k, v] of Object.entries(fields)) {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = k;
-    input.value = v;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
 
 export function BookingModal({
   open,
@@ -44,7 +29,6 @@ export function BookingModal({
   const [sessionType, setSessionType] = useState<string>(professional.session_types[0] ?? "video");
   const [notes, setNotes] = useState("");
   const [bookingId, setBookingId] = useState<string | null>(null);
-  const [paying, setPaying] = useState<PaymentInitiateResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -73,17 +57,9 @@ export function BookingModal({
     setError("");
     try {
       const res = await initiatePayment({ booking_id: bookingId, provider });
-      if (res.payment_url) {
-        window.location.href = res.payment_url;
-      } else if (res.form_url) {
-        // Demo mode: our in-app payment status page simulates the gateway.
-        window.location.href = `${res.form_url}${res.form_url.includes("?") ? "&" : "?"}provider=${res.provider}`;
-      } else {
-        setError("Unexpected payment response.");
-      }
+      submitPayment(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Payment initiation failed");
-      setPaying(null);
     } finally {
       setLoading(false);
     }
@@ -91,7 +67,6 @@ export function BookingModal({
 
   function resetAndClose() {
     setBookingId(null);
-    setPaying(null);
     setNotes("");
     setError("");
     onClose();
@@ -193,8 +168,8 @@ export function BookingModal({
 
           <div className="flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-xs text-stone-500">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            After paying you&apos;ll be redirected back and your booking will show as confirmed. Cancellation
-            stays available from your sessions page.
+            After paying you&apos;ll be redirected back and your booking will show as confirmed. You may cancel
+            up to 24 hours before the session, but payments are non-refundable.
           </div>
 
           <ErrorText>{error}</ErrorText>

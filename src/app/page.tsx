@@ -106,14 +106,14 @@ export default function LandingPage() {
   useEffect(() => {
     let stale = false;
     setLoading(true);
-    listProfessionals(speciality ? { speciality } : undefined)
+    listProfessionals({ speciality, lang })
       .then((l) => !stale && setPros(l.slice(0, 3)))
       .catch(() => !stale && setPros([]))
       .finally(() => !stale && setLoading(false));
     return () => {
       stale = true;
     };
-  }, [speciality]);
+  }, [lang, speciality]);
 
   const directory = speciality ? `/professionals?speciality=${speciality}` : "/professionals";
 

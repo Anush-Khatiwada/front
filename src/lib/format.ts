@@ -1,7 +1,9 @@
-import type { Lang, Localized } from "./types";
+import type { Lang } from "./types";
 
-/** Pick text from a backend LocalizedField {"en": "...", "ne": "..."} */
-export function loc(field: Localized | null | undefined, lang: Lang): string {
+export function locBilingual(
+  field: { en: string; ne?: string } | null | undefined,
+  lang: Lang,
+): string {
   if (!field) return "";
   if (lang === "ne" && field.ne) return field.ne;
   return field.en ?? "";

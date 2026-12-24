@@ -8,7 +8,6 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, ErrorText, Field, Modal, PageHeader, Spinner, Tabs, Textarea } from "@/components/ui";
 import { createExerciseCompletion, listExerciseCompletions, listExercises, listSupportTopics } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { loc } from "@/lib/format";
 import { EXERCISE_CATEGORY_LABELS, SECTION_LABELS, type Exercise, type ExerciseCompletion, type Section, type SupportTopic } from "@/lib/types";
 
 function Support() {
@@ -28,8 +27,8 @@ function Support() {
 
   const load = useCallback(() => {
     Promise.all([
-      listSupportTopics(),
-      listExercises().catch(() => []),
+      listSupportTopics(lang),
+      listExercises(lang).catch(() => []),
       listExerciseCompletions().catch(() => []),
     ])
       .then(([t, e, c]) => {
@@ -39,7 +38,7 @@ function Support() {
       })
       .catch((e2) => setError(e2 instanceof Error ? e2.message : "Could not load the support library"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [lang]);
   useEffect(load, [load]);
   useEffect(() => {
     const t = params.get("tab");
@@ -115,13 +114,13 @@ function Support() {
                   >
                     <span>
                       <Badge tone="violet" className="mb-1.5">{SECTION_LABELS[t.section]}</Badge>
-                      <span className="block font-bold text-stone-800">{loc(t.title, lang)}</span>
+                      <span className="block font-bold text-stone-800">{t.title}</span>
                     </span>
                     <ChevronDown className={`h-5 w-5 shrink-0 text-stone-400 transition ${open ? "rotate-180" : ""}`} />
                   </button>
                   {open && (
                     <p className="border-t border-stone-100 px-5 py-4 text-[15px] leading-relaxed text-stone-600">
-                      {loc(t.body, lang)}
+                      {t.body}
                     </p>
                   )}
                 </Card>
@@ -148,8 +147,8 @@ function Support() {
                       <Clock3 className="h-3.5 w-3.5" /> {ex.duration_minutes} min
                     </span>
                   </div>
-                  <h3 className="mt-3 font-bold text-stone-800">{loc(ex.title, lang)}</h3>
-                  <p className="mt-1.5 flex-1 text-sm leading-relaxed text-stone-500">{loc(ex.description, lang)}</p>
+                  <h3 className="mt-3 font-bold text-stone-800">{ex.title}</h3>
+                  <p className="mt-1.5 flex-1 text-sm leading-relaxed text-stone-500">{ex.description}</p>
                   {done > 0 && (
                     <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600">
                       <CheckCircle2 className="h-4 w-4" /> Completed {done} time{done > 1 ? "s" : ""}
@@ -171,16 +170,16 @@ function Support() {
       </div>
 
       {/* exercise modal */}
-      <Modal open={!!openExercise} onClose={() => setOpenExercise(null)} title={openExercise ? loc(openExercise.title, lang) : ""} wide>
+      <Modal open={!!openExercise} onClose={() => setOpenExercise(null)} title={openExercise ? openExercise.title : ""} wide>
         {openExercise && (
           <div>
             <div className="flex items-center gap-2">
               <Badge tone="teal">{EXERCISE_CATEGORY_LABELS[openExercise.category]}</Badge>
               <Badge tone="stone"><Clock3 className="h-3 w-3" /> {openExercise.duration_minutes} min</Badge>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-stone-600">{loc(openExercise.description, lang)}</p>
+            <p className="mt-3 text-sm leading-relaxed text-stone-600">{openExercise.description}</p>
             <ol className="mt-5 space-y-3">
-              {openExercise.steps.en.map((step, i) => (
+              {openExercise.steps.map((step, i) => (
                 <li key={i} className="flex gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-extrabold text-teal-800">
                     {i + 1}

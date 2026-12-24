@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, ErrorText, Spinner } from "@/components/ui";
 import { getOnboarding, getOnboardingQuestions, submitOnboarding } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { loc } from "@/lib/format";
+import { locBilingual } from "@/lib/format";
 import type { OnboardingQuestion, OnboardingResponse } from "@/lib/types";
 
 const SECTION_LABELS: Record<string, { label: string; href: string }> = {
@@ -154,7 +154,7 @@ export default function OnboardingPage() {
         </div>
 
         <Card key={q.id} className="fade-up p-7 sm:p-9">
-          <h1 className="text-xl font-extrabold leading-snug text-stone-800 sm:text-2xl">{loc(q.question, lang)}</h1>
+          <h1 className="text-xl font-extrabold leading-snug text-stone-800 sm:text-2xl">{locBilingual(q.question, lang)}</h1>
           <div className="mt-6 grid gap-3">
             {q.options.map((opt) => {
               const active = value(q.id) === opt.value;
@@ -171,7 +171,7 @@ export default function OnboardingPage() {
                 >
                   <span className="flex items-center gap-2.5">
                     {urgent && <LifeBuoy className="h-4 w-4 shrink-0" />}
-                    {loc(opt.label, lang)}
+                    {locBilingual(opt.label, lang)}
                   </span>
                   {active && <Check className="h-4 w-4 shrink-0" />}
                 </button>

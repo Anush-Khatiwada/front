@@ -29,17 +29,16 @@ function PaymentInner() {
 
   useEffect(() => {
     poll();
-    const t = setInterval(() => {
+  }, [poll]);
+
+  useEffect(() => {
+    if (error || (payment && payment.status !== "initiated")) return;
+    const timer = window.setInterval(() => {
       setPolls((p) => p + 1);
       poll();
     }, 2500);
-    return () => clearInterval(t);
-  }, [poll]);
-
-  // stop polling once settled
-  useEffect(() => {
-    if (payment && payment.status !== "initiated") clearInterval(-1);
-  }, [payment]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => window.clearInterval(timer);
+  }, [error, payment?.status, poll]);
 
   async function simulatePay(success: boolean) {
     setProcessing(true);
@@ -63,6 +62,7 @@ function PaymentInner() {
 
   const settled = payment && payment.status !== "initiated";
   const statusParam = search.get("status");
+  const bookingStatus = payment?.booking_status ?? search.get("booking_status");
 
   return (
     <div className="bg-wash flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-14 sm:px-6">
@@ -107,9 +107,13 @@ function PaymentInner() {
             {payment?.status === "completed" || statusParam === "completed" ? (
               <>
                 <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
-                <h1 className="mt-4 text-2xl font-extrabold text-stone-800">Payment confirmed</h1>
+                <h1 className="mt-4 text-2xl font-extrabold text-stone-800">
+                  {bookingStatus === "cancelled" ? "Payment received, booking expired" : "Payment confirmed"}
+                </h1>
                 <p className="mt-2 text-stone-500">
-                  Your session is booked. We&apos;ve saved the receipt under payment{" "}
+                  {bookingStatus === "cancelled"
+                    ? "Your booking expired before the payment was confirmed. Contact support with payment "
+                    : "Your session is booked. Receipt for payment "}
                   <span className="font-mono text-xs">{params.id}</span>.
                 </p>
                 <Link href="/bookings" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800">

@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { Badge, Card, ErrorText, Spinner } from "@/components/ui";
 import { crisisResources } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { loc } from "@/lib/format";
 import type { CrisisResource } from "@/lib/types";
 
 export default function CrisisPage() {
@@ -16,11 +15,11 @@ export default function CrisisPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    crisisResources()
+    crisisResources(lang)
       .then(setResources)
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load helplines"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [lang]);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-b from-rose-50/80 via-[#faf7f2] to-[#faf7f2]">
@@ -54,7 +53,7 @@ export default function CrisisPage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-stone-500">{loc(r.description, lang)}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-stone-500">{r.description}</p>
                   </div>
                   <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
                     <a

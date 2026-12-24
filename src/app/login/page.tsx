@@ -8,12 +8,13 @@ import { Suspense, useState } from "react";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
 import { login } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { safeNextPath } from "@/lib/redirect";
 
 function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "";
+  const next = params.get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -25,9 +26,9 @@ function LoginForm() {
     setLoading(true);
     try {
       const me = await login(email.trim(), password);
+      const safeNext = safeNextPath(next, window.location.origin);
       if (!me.is_onboarded) router.replace("/onboarding");
-      else if (next) router.replace(next);
-      else router.replace("/dashboard");
+      else router.replace(safeNext ?? "/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {

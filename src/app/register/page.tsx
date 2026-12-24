@@ -7,13 +7,14 @@ import { Suspense, useState } from "react";
 
 import { Button, ErrorText, Field, Input, Select } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { safeNextPath } from "@/lib/redirect";
 import type { Lang } from "@/lib/types";
 
 function RegisterForm() {
   const { register, login } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "";
+  const next = params.get("next");
   const [form, setForm] = useState({ email: "", phone: "", password: "", confirm: "", preferred_language: "en" as Lang });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,7 +39,7 @@ function RegisterForm() {
       });
       // auto-login via token endpoint after register
       await login(form.email.trim(), form.password);
-      router.replace(next || "/onboarding");
+      router.replace(safeNextPath(next, window.location.origin) ?? "/onboarding");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
       setLoading(false);

@@ -8,7 +8,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { Badge, Button, Card, Spinner, StatCard } from "@/components/ui";
 import { listJournal, myBookings } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { fmtDate, fmtPrice, fmtTime, isFuture, loc } from "@/lib/format";
+import { fmtDate, fmtPrice, fmtTime, isFuture } from "@/lib/format";
 import { MOODS, SESSION_TYPE_LABELS, type Booking, type JournalEntry } from "@/lib/types";
 
 function Dashboard() {
@@ -184,7 +184,7 @@ function Dashboard() {
             )}
             {entries[0] && (
               <p className="mt-4 line-clamp-2 rounded-xl bg-stone-50 p-3 text-sm italic text-stone-500">
-                &ldquo;{entries[0].content}&rdquo; — {loc({ en: "latest entry" }, lang) && `latest entry, ${fmtDate(entries[0].created_at, lang)}`}
+                &ldquo;{entries[0].content}&rdquo; — latest entry, {fmtDate(entries[0].created_at, lang)}
               </p>
             )}
           </Card>

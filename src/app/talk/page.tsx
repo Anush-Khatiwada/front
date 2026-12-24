@@ -8,7 +8,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { Badge, Button, Card, ErrorText, Field, Select, Spinner, Textarea } from "@/components/ui";
 import { createTalkRequest, listTalkRequests } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { fmtDate, loc } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import type { TalkRequest } from "@/lib/types";
 
 const STATUS_LABELS: Record<TalkRequest["status"], { label: string; tone: "amber" | "teal" | "stone" | "rose" }> = {
@@ -111,7 +111,7 @@ function Talk() {
                   </div>
                   {r.message && <p className="mt-2 text-sm italic text-stone-500">&ldquo;{r.message}&rdquo;</p>}
                   <p className="mt-1 text-xs text-stone-400">
-                    Preferred language: {loc({ en: r.preferred_language === "ne" ? "नेपाली" : "English" }, "en")}
+                    Preferred language: {r.preferred_language === "ne" ? "नेपाली" : "English"}
                   </p>
                 </Card>
               ))}

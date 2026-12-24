@@ -14,9 +14,9 @@ import {
   onboardingQuestions,
   professionals,
   RECOMMENDATIONS,
-  specialities,
   supportTopics,
   type DemoUser,
+  type LocalizedFixture,
 } from "./mock-data";
 import type { Booking, JournalEntry, ProfessionalDetail } from "@/lib/types";
 
@@ -36,6 +36,12 @@ export interface MockResponse {
 const ok = (json: unknown = {}): MockResponse => ({ status: 200, json });
 const err = (status: number, detail: unknown): MockResponse => ({ status, json: { detail } });
 
+type DemoProfessionalDetail = (typeof professionals)[number]["profile"];
+
+function resolveLocalized<T>(field: LocalizedFixture<T>, lang: string | null): T {
+  return (lang === "ne" && field.ne ? field.ne : field.en);
+}
+
 function completeExpiredBookings(bookings: Booking[]) {
   const now = Date.now();
   for (const booking of bookings) {
@@ -44,6 +50,15 @@ function completeExpiredBookings(bookings: Booking[]) {
       new Date(booking.end).getTime() <= now
     ) {
       booking.status = "completed";
+    }
+  }
+}
+
+function expirePendingBookings(bookings: Booking[]) {
+  const expiry = Date.now() - 15 * 60_000;
+  for (const booking of bookings) {
+    if (booking.status === "pending_payment" && new Date(booking.created_at).getTime() <= expiry) {
+      booking.status = "cancelled";
     }
   }
 }
@@ -86,7 +101,7 @@ function ktmOffsetMs(): number {
   return 345 * 60000;
 }
 
-function slotsForProfessional(prof: ProfessionalDetail, dateStr: string): string[] {
+function slotsForProfessional(prof: DemoProfessionalDetail, dateStr: string): string[] {
   const [y, m, d] = dateStr.split("-").map(Number);
   const calendarDay = new Date(Date.UTC(y, m - 1, d));
   const weekday = (calendarDay.getUTCDay() + 6) % 7; // 0=Mon
@@ -94,7 +109,10 @@ function slotsForProfessional(prof: ProfessionalDetail, dateStr: string): string
   const dayStartUtc = new Date(Date.UTC(y, m - 1, d, 0, 0) - ktmOffsetMs());
   const booked = new Set(
     demoUserBookings()
-      .filter((b) => ["pending_payment", "confirmed", "in_progress"].includes(b.status))
+      .filter((b) =>
+        ["confirmed", "in_progress"].includes(b.status) ||
+        (b.status === "pending_payment" && Date.now() - new Date(b.created_at).getTime() < 15 * 60_000),
+      )
       .map((b) => new Date(b.start).toISOString()),
   );
   const slots: string[] = [];
@@ -127,18 +145,33 @@ function demoUserBookings(): Booking[] {
 
 // ---------- pro list shape ----------
 
-function proList(p: ProfessionalDetail) {
+function proList(p: DemoProfessionalDetail, lang: string | null) {
   return {
     id: p.id,
     display_name: p.display_name,
     photo: p.photo,
-    headline: p.headline,
-    specialities: p.specialities,
+    headline: resolveLocalized(p.headline, lang),
+    specialities: p.specialities.map((speciality) => ({
+      ...speciality,
+      name: resolveLocalized(speciality.name, lang),
+    })),
     languages: p.languages,
     years_experience: p.years_experience,
     session_rate: p.session_rate,
     offers_free_intro: p.offers_free_intro,
     session_types: p.session_types,
+  };
+}
+
+function proDetail(p: DemoProfessionalDetail, lang: string | null): ProfessionalDetail {
+  return {
+    ...p,
+    headline: resolveLocalized(p.headline, lang),
+    bio: resolveLocalized(p.bio, lang),
+    specialities: p.specialities.map((speciality) => ({
+      ...speciality,
+      name: resolveLocalized(speciality.name, lang),
+    })),
   };
 }
 
@@ -228,12 +261,12 @@ export function handleMock(req: MockRequest): MockResponse {
           p.specialities.some((s) => s.name.en.toLowerCase().includes(search)),
       );
     }
-    return ok(list.map(proList));
+    return ok(list.map((p) => proList(p, params.get("lang"))));
   }
   if (seg[0] === "professionals" && seg[1] && !seg[2] && method === "GET") {
     const p = professionals.find((x) => x.profile.id === Number(seg[1]));
     if (!p) return err(404, "Not found.");
-    return ok(p.profile);
+    return ok(proDetail(p.profile, params.get("lang")));
   }
   if (seg[0] === "professionals" && seg[1] && seg[2] === "slots" && method === "GET") {
     const p = professionals.find((x) => x.profile.id === Number(seg[1]));
@@ -262,6 +295,7 @@ export function handleMock(req: MockRequest): MockResponse {
   // ----- bookings -----
   if (path === "/bookings/" && method === "GET") {
     if (!me) return err(401, "Authentication credentials were not provided.");
+    expirePendingBookings(me.bookings);
     completeExpiredBookings(me.bookings);
     return ok(me.bookings);
   }
@@ -270,6 +304,10 @@ export function handleMock(req: MockRequest): MockResponse {
     const proId = Number(body?.professional_id);
     const p = professionals.find((x) => x.profile.id === proId);
     if (!p) return err(400, { professional_id: ["Not found."] });
+    const sessionType = String(body?.session_type ?? "video");
+    if (!p.profile.session_types.includes(sessionType)) {
+      return err(400, "This professional does not offer that session type.");
+    }
     const startISO = String(body?.start ?? "");
     const start = new Date(startISO);
     if (!startISO || isNaN(start.getTime())) return err(400, "Invalid start datetime.");
@@ -283,7 +321,7 @@ export function handleMock(req: MockRequest): MockResponse {
       professional: { id: p.profile.id, display_name: p.profile.display_name, session_rate: p.profile.session_rate },
       start: start.toISOString(),
       end: new Date(start.getTime() + 3600000).toISOString(),
-      session_type: (String(body?.session_type ?? "video") as Booking["session_type"]),
+      session_type: sessionType as Booking["session_type"],
       status: "pending_payment",
       amount: p.profile.session_rate,
       notes: String(body?.notes ?? ""),
@@ -300,15 +338,22 @@ export function handleMock(req: MockRequest): MockResponse {
     b.status = "cancelled";
     return ok(b);
   }
-  if (seg[0] === "counselling" && seg[1] && method === "GET") {
+  if (seg[0] === "video" && seg[1] === "rooms" && seg[2] && method === "GET") {
     if (!me) return err(401, "Authentication credentials were not provided.");
+    expirePendingBookings(me.bookings);
     completeExpiredBookings(me.bookings);
     const b = me.bookings.find((x) => x.id === seg[1]);
     if (!b) return err(404, "Not found.");
     if (!["confirmed", "in_progress"].includes(b.status)) {
       return err(409, "Booking is not confirmed.");
     }
-    return ok({ booking: b.id, meeting_url: `https://meet.jit.si/sahara-${b.id.slice(0, 8)}`, started_at: null, ended_at: null });
+    if (Date.now() < new Date(b.start).getTime() - 10 * 60_000 || Date.now() >= new Date(b.end).getTime()) {
+      return err(403, "Session links are available only near the session time.");
+    }
+    return ok({ role: "participant", url: `/demo-room/${b.id}` });
+  }
+  if (seg[0] === "counselling" && seg[1]) {
+    return err(410, "Use the secure video room endpoint.");
   }
 
   // ----- payments -----
@@ -319,6 +364,7 @@ export function handleMock(req: MockRequest): MockResponse {
     if (!["esewa", "khalti"].includes(provider)) return err(400, "provider must be 'esewa' or 'khalti'.");
     const b = me.bookings.find((x) => x.id === bookingId);
     if (!b) return err(404, "Not found.");
+    expirePendingBookings([b]);
     if (b.status !== "pending_payment") return err(400, "This booking is not awaiting payment.");
     const paymentId = `pay-${crypto.randomUUID().slice(0, 12)}`;
     me.payments.push({ id: paymentId, booking: b.id, provider, amount: b.amount, status: "initiated", created_at: iso(new Date()) });
@@ -382,17 +428,33 @@ export function handleMock(req: MockRequest): MockResponse {
   }
 
   // ----- crisis -----
-  if (path === "/crisis/resources/" && method === "GET") return ok(crisisResources);
+  if (path === "/crisis/resources/" && method === "GET") {
+    return ok(crisisResources.map((resource) => ({
+      ...resource,
+      description: resolveLocalized(resource.description, params.get("lang")),
+    })));
+  }
 
   // ----- content -----
   if (path === "/support-topics/" && method === "GET") {
     const section = params.get("section");
     const list = section ? supportTopics.filter((t) => t.section === section) : supportTopics;
-    return ok(list);
+    return ok(list.map((topic) => ({
+      ...topic,
+      title: resolveLocalized(topic.title, params.get("lang")),
+      body: resolveLocalized(topic.body, params.get("lang")),
+    })));
   }
   if (path === "/exercises/" && method === "GET") {
-    if (!me) return ok(exercises.map((e) => ({ ...e, completions_count: 0 })));
-    return ok(exercises.map((e) => ({ ...e, completions_count: me.completions.filter((c) => c.exercise === e.id).length })));
+    return ok(exercises.map((exercise) => ({
+      ...exercise,
+      title: resolveLocalized(exercise.title, params.get("lang")),
+      description: resolveLocalized(exercise.description, params.get("lang")),
+      steps: resolveLocalized(exercise.steps, params.get("lang")),
+      completions_count: me
+        ? me.completions.filter((completion) => completion.exercise === exercise.id).length
+        : 0,
+    })));
   }
   if (path === "/exercise-completions/" && method === "GET") {
     if (!me) return err(401, "Authentication credentials were not provided.");

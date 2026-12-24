@@ -6,9 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 
 import { RequireAuth } from "@/components/RequireAuth";
 import { Badge, Button, Card, EmptyState, ErrorText, Modal, PageHeader, Spinner, Tabs } from "@/components/ui";
-import { cancelBooking, getCounsellingSession, myBookings } from "@/lib/api";
+import { cancelBooking, getCounsellingSession, initiatePayment, myBookings } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmtDate, fmtPrice, fmtTime, isFuture, relativeDay } from "@/lib/format";
+import { submitPayment } from "@/lib/payment";
 import { BOOKING_STATUS_LABELS, SESSION_TYPE_LABELS, type Booking, type BookingStatus } from "@/lib/types";
 
 const STATUS_TONES: Record<BookingStatus, "teal" | "amber" | "stone" | "rose" | "blue" | "violet"> = {
@@ -29,6 +30,8 @@ function Bookings() {
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(false);
+  const [payingBooking, setPayingBooking] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(() => {
     myBookings()
@@ -38,6 +41,11 @@ function Bookings() {
   }, []);
 
   useEffect(load, [load]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const upcoming = bookings
     .filter((b) => isFuture(b.end) && !["cancelled", "completed", "no_show"].includes(b.status))
@@ -60,15 +68,35 @@ function Bookings() {
   }, [bookings, load]);
 
   async function join(b: Booking) {
+    const meetingWindow = window.open("about:blank", "_blank");
+    if (!meetingWindow) {
+      setError("Please allow pop-ups to open your session room.");
+      return;
+    }
+    meetingWindow.opener = null;
     setSessionLoading(true);
     setError("");
     try {
       const s = await getCounsellingSession(b.id);
-      window.open(s.meeting_url, "_blank", "noopener");
+      meetingWindow.location.href = s.url;
     } catch (e) {
+      meetingWindow.close();
       setError(e instanceof Error ? e.message : "Could not open the session room");
     } finally {
       setSessionLoading(false);
+    }
+  }
+
+  async function pay(b: Booking, provider: "esewa" | "khalti") {
+    setPayingBooking(b.id);
+    setError("");
+    try {
+      const response = await initiatePayment({ booking_id: b.id, provider });
+      submitPayment(response);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start payment");
+    } finally {
+      setPayingBooking(null);
     }
   }
 
@@ -126,7 +154,8 @@ function Bookings() {
       ) : (
         <div className="mt-6 space-y-4">
           {shown.map((b) => {
-            const canJoin = isFuture(b.end) && ["confirmed", "in_progress"].includes(b.status);
+            const joinWindowOpens = new Date(b.start).getTime() - 10 * 60_000;
+            const canJoin = now >= joinWindowOpens && isFuture(b.end) && ["confirmed", "in_progress"].includes(b.status);
             const canCancel = isFuture(b.start) && ["pending_payment", "confirmed"].includes(b.status);
             return (
               <Card key={b.id} className={`p-5 ${["cancelled", "completed", "no_show"].includes(b.status) ? "opacity-75" : ""}`}>
@@ -153,9 +182,14 @@ function Bookings() {
                       </Button>
                     )}
                     {b.status === "pending_payment" && isFuture(b.end) && (
-                      <Button variant="secondary" onClick={() => join(b)}>
-                        Open room after payment
-                      </Button>
+                      <>
+                        <Button loading={payingBooking === b.id} disabled={payingBooking !== null} onClick={() => pay(b, "esewa")}>
+                          Pay with eSewa
+                        </Button>
+                        <Button variant="secondary" loading={payingBooking === b.id} disabled={payingBooking !== null} onClick={() => pay(b, "khalti")}>
+                          Pay with Khalti
+                        </Button>
+                      </>
                     )}
                     {canCancel && (
                       <Button variant="ghost" className="text-rose-600 hover:bg-rose-50" onClick={() => setCancelTarget(b)}>
@@ -177,7 +211,10 @@ function Bookings() {
               You&apos;re about to cancel the session with <span className="font-bold">{cancelTarget.professional.display_name}</span> on{" "}
               <span className="font-bold">{fmtDate(cancelTarget.start, lang)} at {fmtTime(cancelTarget.start)} NPT</span>.
             </p>
-            <p className="mt-2 text-sm text-stone-500">The slot will open up for others. This can&apos;t be undone.</p>
+            <p className="mt-2 text-sm text-stone-500">
+              The slot will open up for others. This can&apos;t be undone.
+              {cancelTarget.status === "confirmed" && " Payments are non-refundable."}
+            </p>
             <div className="mt-6 flex justify-end gap-3">
               <Button variant="ghost" onClick={() => setCancelTarget(null)}>Keep session</Button>
               <Button variant="danger" loading={cancelling} onClick={confirmCancel}>Yes, cancel it</Button>

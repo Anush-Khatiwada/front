@@ -7,11 +7,10 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, ErrorText, Field, Input, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
 import { applyProfessional, getProfessionalApplication, listProfessionals } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { loc } from "@/lib/format";
 import { SESSION_TYPE_LABELS, type Lang, type Speciality } from "@/lib/types";
 
 function Apply() {
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, lang, refreshUser } = useAuth();
   const [specialities, setSpecialities] = useState<Speciality[]>([]);
   const [loading, setLoading] = useState(true);
   const [applicationLoading, setApplicationLoading] = useState(false);
@@ -35,7 +34,7 @@ function Apply() {
 
   useEffect(() => {
     // the directory endpoint carries specialities; reuse it to build the multi-select
-    listProfessionals()
+    listProfessionals({ lang })
       .then((pros) => {
         const map = new Map<string, Speciality>();
         for (const p of pros) for (const s of p.specialities) map.set(s.slug, s);
@@ -43,7 +42,7 @@ function Apply() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -182,7 +181,7 @@ function Apply() {
                       form.speciality_slugs.includes(s.slug) ? "border-teal-600 bg-teal-700 text-white" : "border-stone-300 bg-white text-stone-600 hover:border-teal-400"
                     }`}
                   >
-                    {loc(s.name, "en")}
+                    {s.name}
                   </button>
                 ))}
               </div>

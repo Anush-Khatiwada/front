@@ -1,7 +1,16 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { fetchMe, getAccessToken, logout as apiLogout, login as apiLogin, register as apiRegister, getMode, type Mode } from "./api";
+import {
+  fetchMe,
+  hasSession,
+  logout as apiLogout,
+  login as apiLogin,
+  register as apiRegister,
+  removeLegacyTokens,
+  getMode,
+  type Mode,
+} from "./api";
 import type { Lang, User } from "./types";
 
 interface AuthState {
@@ -12,7 +21,7 @@ interface AuthState {
   setLang: (l: Lang) => void;
   login: (email: string, password: string) => Promise<User>;
   register: (input: { email: string; phone: string; preferred_language: Lang; password: string }) => Promise<User>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -43,7 +52,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const savedLang = localStorage.getItem("sahara.lang") as Lang | null;
       if (savedLang === "en" || savedLang === "ne") setLangState(savedLang);
-      if (getAccessToken()) {
+      removeLegacyTokens();
+      if (hasSession()) {
         try {
           const me = await fetchMe();
           if (!cancelled) applyUser(me);
@@ -80,14 +90,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const logout = useCallback(() => {
-    apiLogout();
-    setUser(null);
-    window.location.href = "/";
+  const logout = useCallback(async () => {
+    try {
+      await apiLogout();
+    } finally {
+      setUser(null);
+      window.location.href = "/";
+    }
   }, []);
 
   const refreshUser = useCallback(async () => {
-    if (!getAccessToken()) return;
+    if (!hasSession()) return;
     try {
       const me = await fetchMe();
       applyUser(me);
